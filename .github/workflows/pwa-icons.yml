@@ -36,13 +36,14 @@ jobs:
                   {'src': 'apple-touch-icon.png', 'sizes': '180x180', 'type': 'image/png'}
               ]
           }
-          open('site.webmanifest','w',encoding='utf-8').write(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
-          old = '    <link rel="icon" type="image/png" href="logo.png">'
-          new = old + '\n    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">\n    <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">\n    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">\n    <link rel="manifest" href="site.webmanifest">\n    <meta name="mobile-web-app-capable" content="yes">'
+          open('site.webmanifest','w',encoding='utf-8').write(json.dumps(manifest, ensure_ascii=False, indent=2) + chr(10))
+          ind = chr(32) * 4
+          links = [ind + '<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">', ind + '<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">', ind + '<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">', ind + '<link rel="manifest" href="site.webmanifest">', ind + '<meta name="mobile-web-app-capable" content="yes">']
           for fn in ['index.html','DuoSplit.html']:
               s = open(fn,encoding='utf-8').read()
-              assert old in s and 'site.webmanifest' not in s, fn
-              open(fn,'w',encoding='utf-8').write(s.replace(old,new,1))
+              assert '</head>' in s and 'site.webmanifest' not in s, fn
+              s = s.replace('</head>', chr(10).join(links) + chr(10) + '</head>', 1)
+              open(fn,'w',encoding='utf-8').write(s)
           os.remove('.github/workflows/pwa-icons.yml')
           PY
       - name: Commit PWA support

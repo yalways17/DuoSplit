@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#09090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DuoSplit">
+<meta name="format-detection" content="telephone=no">
+<title>DuoSplit</title>
+<style>
+:root{
+  --bg:#09090b;
+  --card:#131316;
+  --well:#0c0c0f;
+  --elev:#1d1d22;
+  --line:rgba(255,255,255,.08);
+  --line-hi:rgba(255,255,255,.14);
+  --fg:#f4f4f6;
+  --mut:#8e8e98;
+  --dim:#585862;
+  --p1:#0a84ff;
+  --p2:#6366f1;
+  --amber:#fbbf24;
+  --err:#ff6961;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;
+  min-height:100%;
+  background:var(--bg);
+  color:var(--fg);
+  font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -webkit-text-size-adjust:100%;
+}
+body{
+  background-image:radial-gradient(ellipse 90% 38% at 50% -8%,rgba(10,132,255,.12),transparent 70%);
+  background-repeat:no-repeat;
+}
+.app{
+  max-width:460px;
+  margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 28px);
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+
+/* 顶部标题 */
+.top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 2px;
+}
+.top h1{
+  margin:0;
+  font-size:21px;
+  font-weight:700;
+  letter-spacing:-.02em;
+}
+
+/* 文件选择卡 */
+.picker{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:74px;
+  padding:14px;
+  border-radius:18px;
+  background:var(--card);
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+  cursor:pointer;
+  overflow:hidden;
+  transition:border-color .15s,background .15s,transform .1s;
+}
+.picker.empty{
+  border:1px dashed rgba(10,132,255,.48);
+  background:linear-gradient(180deg,rgba(10,132,255,.09),rgba(10,132,255,.04));
+}
+.picker:active{transform:scale(.99)}
+.picker input{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  opacity:0;
+  font-size:0;
+  cursor:pointer;
+}
+.ficon{
+  flex:none;
+  width:42px;
+  height:42px;
+  border-radius:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:rgba(10,132,255,.16);
+  color:#60a5fa;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.03em;
+}
+.picker:not(.empty) .ficon{
+  background:rgba(255,105,97,.14);
+  color:#ff8a80;
+}
+.ficon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.picker:not(.empty) .ficon svg{display:none}
+.picker.empty .ficon span{display:none}
+.fmeta{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.fname{
+  font-size:15.5px;
+  font-weight:600;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.fsub{
+  font-size:12.5px;
+  color:var(--mut);
+}
+.fsub:empty{display:none}
+.fpill{
+  flex:none;
+  padding:7px 13px;
+  border-radius:10px;
+  background:var(--p1);
+  color:#fff;
+  font-size:13px;
+  font-weight:600;
+}
+.picker:not(.empty) .fpill{
+  background:var(--elev);
+  color:var(--fg);
+  border:1px solid var(--line-hi);
+}
+
+/* 错误条 */
+.msg{
+  padding:10px 13px;
+  border-radius:12px;
+  background:rgba(255,69,58,.11);
+  border:1px solid rgba(255,69,58,.28);
+  color:#ff948e;
+  font-size:13px;
+}
+
+/* 第一遍 / 第二遍 卡片 */
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:14px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  transition:opacity .15s;
+}
+.card.dim{opacity:.42}
+
+.chead{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.ctitle{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:16px;
+  font-weight:700;
+  letter-spacing:-.01em;
+}
+.dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--p1);
+  box-shadow:0 0 10px rgba(10,132,255,.7);
+}
+.card.b2 .dot{
+  background:var(--p2);
+  box-shadow:0 0 10px rgba(99,102,241,.7);
+}
+.cmeta{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.chip{
+  font-size:11.5px;
+  color:var(--mut);
+  padding:3px 8px;
+  border-radius:7px;
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--line);
+}
+.chip.blank{
+  color:var(--amber);
+  background:rgba(251,191,36,.1);
+  border-color:rgba(251,191,36,.24);
+}
+
+/* 页序预览条 */
+.seq{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  min-height:38px;
+  padding:7px 11px;
+  border-radius:11px;
+  background:var(--well);
+  border:1px solid rgba(255,255,255,.05);
+  font-size:13px;
+}
+.seq-list{
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  overflow:hidden;
+  white-space:nowrap;
+  color:var(--fg);
+}
+.seq-list.idle{color:var(--dim)}
+.seq-list .sep{color:var(--dim)}
+.seq-list .blk{
+  padding:1px 6px;
+  border-radius:5px;
+  background:rgba(251,191,36,.14);
+  color:var(--amber);
+  font-size:12px;
+  font-weight:600;
+}
+.seq-cnt{
+  flex:none;
+  font-size:12px;
+  color:var(--mut);
+}
+
+/* 操作区 */
+.btn{
+  width:100%;
+  height:50px;
+  padding:0 16px;
+  border-radius:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  background:var(--p1);
+  color:#fff;
+  font-size:15.5px;
+  font-weight:650;
+  text-decoration:none;
+  user-select:none;
+  -webkit-user-select:none;
+  transition:transform .1s,filter .12s;
+}
+.card.b2 .btn{background:var(--p2)}
+.btn svg{
+  width:17px;
+  height:17px;
+  stroke:currentColor;
+  fill:none;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:none;
+}
+.btn:active{transform:scale(.98);filter:brightness(.88)}
+.off{
+  background:var(--elev)!important;
+  border-color:transparent!important;
+  color:var(--dim)!important;
+  pointer-events:none;
+}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<main class="app">
+  <header class="top">
+    <h1>DuoSplit</h1>
+  </header>
+
+  <label id="picker" class="picker empty">
+    <input id="file" type="file" accept="application/pdf,.pdf">
+    <span class="ficon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v1a2 2 0 002 2h12a2 2 0 002-2v-1"/></svg>
+      <span>PDF</span>
+    </span>
+    <span class="fmeta">
+      <span id="fname" class="fname">选择 PDF 文件</span>
+      <span id="fsub" class="fsub"></span>
+    </span>
+    <span id="fpill" class="fpill">导入</span>
+  </label>
+
+  <div id="msg" class="msg" role="alert" hidden></div>
+
+  <section class="card">
+    <div class="chead">
+      <span class="ctitle"><span class="dot"></span>第一遍</span>
+      <span class="cmeta"><span class="chip">奇数页 · 正序</span></span>
+    </div>
+    <div class="seq">
+      <span id="seq1" class="seq-list mono idle">等待导入</span>
+      <span id="cnt1" class="seq-cnt mono"></span>
+    </div>
+    <a id="open1" class="btn off" target="_blank" rel="noopener" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v7H6z"/></svg>
+      <span id="lbl1">打开 / 打印</span>
+    </a>
+  </section>
+
+  <section id="card2" class="card b2">
+    <div class="chead">
+      <span class="ctitle"><span class="dot"></span>第二遍</span>
+      <span class="cmeta">
+        <span id="blankTag" class="chip blank" hidden>含空白页</span>
+        <span class="chip">偶数页 · 倒序</span>
+      </span>
+    </div>
+    <div class="seq">
+      <span id="seq2" class="seq-list mono idle">等待导入</span>
+      <span id="cnt2" class="seq-cnt mono"></span>
+    </div>
+    <a id="open2" class="btn off" target="_blank" rel="noopener" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v7H6z"/></svg>
+      <span id="lbl2">打开 / 打印</span>
+    </a>
+  </section>
+</main>
+
+<script>
+'use strict';
+
+/* ============================ core（纯逻辑，无 DOM） ============================ */
+const BLANK = 'BLANK';
+
+function buildBases(N) {
+  if (!Number.isInteger(N) || N < 1) throw new RangeError('N must be an integer >= 1');
+  const oddBase = [], evenBase = [];
+  for (let p = 1; p <= N; p += 2) oddBase.push(p);
+  for (let p = 2; p <= N; p += 2) evenBase.push(p);
+  if (N % 2 === 1) evenBase.push(BLANK);
+  return { oddBase, evenBase, M: Math.ceil(N / 2) };
+}
+
+function buildOrder(N, pass1Order, pass2Order) {
+  const { oddBase, evenBase, M } = buildBases(N);
+  const pass1 = (pass1Order === 'normal') ? [...oddBase] : [...oddBase].reverse();
+  const pass2 = (pass2Order === 'normal') ? [...evenBase] : [...evenBase].reverse();
+  return { N, M, oddBase, evenBase, pass1, pass2 };
+}
+
+async function makePassPdf(lib, src, N, seq) {
+  const outDoc = await lib.PDFDocument.create();
+  const real = seq.filter(p => p !== BLANK);
+  const copied = await outDoc.copyPages(src, real.map(p => p - 1));
+  const lastOdd = (N % 2 === 1) ? N : N - 1;
+  let k = 0;
+  for (const p of seq) {
+    if (p === BLANK) {
+      const refPage = src.getPage(lastOdd - 1);
+      const { width, height } = refPage.getSize();
+      const blank = outDoc.addPage([width, height]);
+      blank.setRotation(refPage.getRotation());
+    } else {
+      outDoc.addPage(copied[k++]);
+    }
+  }
+  return outDoc.save();
+}
+
+function selfTest() {
+  const B = BLANK;
+  const eq = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const cases = [
+    [1, 'normal', 'normal', [1], [B]], [1, 'reverse', 'reverse', [1], [B]],
+    [1, 'normal', 'reverse', [1], [B]], [1, 'reverse', 'normal', [1], [B]],
+    [2, 'normal', 'reverse', [1], [2]], [2, 'reverse', 'reverse', [1], [2]],
+    [2, 'normal', 'normal', [1], [2]], [2, 'reverse', 'normal', [1], [2]],
+    [4, 'normal', 'reverse', [1, 3], [4, 2]], [4, 'reverse', 'reverse', [3, 1], [4, 2]],
+    [4, 'normal', 'normal', [1, 3], [2, 4]], [4, 'reverse', 'normal', [3, 1], [2, 4]],
+    [5, 'normal', 'reverse', [1, 3, 5], [B, 4, 2]], [5, 'reverse', 'reverse', [5, 3, 1], [B, 4, 2]],
+    [5, 'normal', 'normal', [1, 3, 5], [2, 4, B]], [5, 'reverse', 'normal', [5, 3, 1], [2, 4, B]],
+  ];
+  let ok = true;
+  const rows = cases.map(([N, a, b, e1, e2]) => {
+    const o = buildOrder(N, a, b);
+    const pass = eq(o.pass1, e1) && eq(o.pass2, e2);
+    ok = ok && pass;
+    return { N, pass1Order: a, pass2Order: b, pass1: o.pass1.join(','), pass2: o.pass2.join(','),
+             expect1: e1.join(','), expect2: e2.join(','), pass };
+  });
+  let inv = true;
+  for (let N = 1; N <= 64; N++) {
+    const { oddBase, evenBase, M } = buildBases(N);
+    if (oddBase.length !== M || evenBase.length !== M) inv = false;
+    oddBase.forEach((p, i) => {
+      const q = evenBase[i];
+      if (q === B) { if (!(N % 2 === 1 && i === M - 1)) inv = false; }
+      else if (q !== p + 1) inv = false;
+    });
+  }
+  ok = ok && inv;
+  console.groupCollapsed('[duplex selfTest] ' + (ok ? 'PASS' : 'FAIL'));
+  console.table(rows);
+  console.log('配对不变量 N=1..64:', inv ? 'PASS' : 'FAIL');
+  console.groupEnd();
+  if (!ok) console.error('[duplex selfTest] FAIL', rows.filter(r => !r.pass));
+  return ok;
+}
+/* ============================ /core ============================ */
+
+if (typeof document !== 'undefined') (function () {
+  const $ = id => document.getElementById(id);
+
+  const LIB_SRC = [
+    'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+    'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+  ];
+  const libReady = (function load(i) {
+    return new Promise((res, rej) => {
+      if (window.PDFLib) return res(window.PDFLib);
+      if (i >= LIB_SRC.length) return rej(new Error('pdf-lib load failed'));
+      const s = document.createElement('script');
+      s.src = LIB_SRC[i]; s.async = true;
+      s.onload = () => window.PDFLib ? res(window.PDFLib) : load(i + 1).then(res, rej);
+      s.onerror = () => { s.remove(); load(i + 1).then(res, rej); };
+      document.head.appendChild(s);
+    });
+  })(0);
+  libReady.catch(() => {});
+
+  const PASS1_ORDER = 'normal';
+  const PASS2_ORDER = 'reverse';
+  const S = { doc: null, N: 0, name: '', urls: { 1: null, 2: null }, gen: 0, busy: false };
+
+  function showErr(t) { const m = $('msg'); m.textContent = t; m.hidden = false; }
+  function clearErr() { $('msg').hidden = true; }
+
+  function renderSeq(el, seq) {
+    el.classList.remove('idle');
+    const items = seq.length <= 7 ? seq : [...seq.slice(0, 3), '…', ...seq.slice(-3)];
+    el.innerHTML = items.map(p =>
+      p === BLANK ? '<span class="blk">空白</span>'
+                  : p === '…' ? '<span class="sep">…</span>'
+                              : `<span>${p}</span>`
+    ).join('<span class="sep">→</span>');
+  }
+
+  function setBtn(n, on, label) {
+    const a = $('open' + n);
+    $('lbl' + n).textContent = label;
+    a.classList.toggle('off', !on);
+    a.setAttribute('aria-disabled', String(!on));
+    if (on) a.href = S.urls[n];
+    else a.removeAttribute('href');
+  }
+
+  function render() {
+    const loaded = !!S.doc;
+    $('picker').classList.toggle('empty', !loaded);
+    $('fpill').textContent = loaded ? '更换' : '导入';
+    $('card2').classList.toggle('dim', loaded && S.N === 1);
+
+    if (!loaded) {
+      $('fname').textContent = '选择 PDF 文件';
+      $('fsub').textContent = '';
+      $('blankTag').hidden = true;
+      ['seq1', 'seq2'].forEach(id => { $(id).textContent = '等待导入'; $(id).classList.add('idle'); });
+      ['cnt1', 'cnt2'].forEach(id => $(id).textContent = '');
+      setBtn(1, false, '打开 / 打印');
+      setBtn(2, false, '打开 / 打印');
+      return;
+    }
+
+    const o = buildOrder(S.N, PASS1_ORDER, PASS2_ORDER);
+    $('fname').textContent = S.name;
+    $('fsub').textContent = S.N === 1 ? '共 1 页 · 仅单面' : `共 ${S.N} 页 · ${o.M} 张纸`;
+    $('blankTag').hidden = !(S.N > 1 && o.pass2.includes(BLANK));
+
+    renderSeq($('seq1'), o.pass1);
+    $('cnt1').textContent = `${o.pass1.length} 页`;
+    setBtn(1, !S.busy && !!S.urls[1], S.busy ? '生成中…' : '打开 / 打印');
+
+    if (S.N === 1) {
+      $('seq2').textContent = '共 1 页 · 无需第二遍';
+      $('seq2').classList.add('idle');
+      $('cnt2').textContent = '';
+      setBtn(2, false, '无需第二遍');
+    } else {
+      renderSeq($('seq2'), o.pass2);
+      $('cnt2').textContent = `${o.pass2.length} 页`;
+      setBtn(2, !S.busy && !!S.urls[2], S.busy ? '生成中…' : '打开 / 打印');
+    }
+  }
+
+  function clearOutput(n) {
+    if (S.urls[n]) URL.revokeObjectURL(S.urls[n]);
+    S.urls[n] = null;
+  }
+  function setOutput(n, bytes) {
+    clearOutput(n);
+    S.urls[n] = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  }
+  window.addEventListener('pagehide', e => { if (!e.persisted) { clearOutput(1); clearOutput(2); } });
+
+  async function build() {
+    const token = ++S.gen;
+    S.busy = true; render();
+    const { doc, N } = S;
+    const o = buildOrder(N, PASS1_ORDER, PASS2_ORDER);
+    try {
+      const lib = await libReady;
+      const b1 = await makePassPdf(lib, doc, N, o.pass1);
+      const b2 = N > 1 ? await makePassPdf(lib, doc, N, o.pass2) : null;
+      if (token !== S.gen) return;
+      setOutput(1, b1);
+      if (b2) setOutput(2, b2); else clearOutput(2);
+      S.busy = false; render();
+    } catch (e) {
+      if (token !== S.gen) return;
+      console.error(e);
+      clearOutput(1); clearOutput(2);
+      S.busy = false; render();
+      showErr('生成失败：PDF 结构异常');
+    }
+  }
+
+  function readBytes(f) {
+    if (f.arrayBuffer) return f.arrayBuffer().then(b => new Uint8Array(b));
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(new Uint8Array(r.result));
+      r.onerror = () => rej(r.error);
+      r.readAsArrayBuffer(f);
+    });
+  }
+  function hasPdfHeader(u8) {
+    const n = Math.min(u8.length - 5, 1024);
+    for (let i = 0; i < n; i++)
+      if (u8[i] === 0x25 && u8[i + 1] === 0x50 && u8[i + 2] === 0x44 && u8[i + 3] === 0x46 && u8[i + 4] === 0x2D) return true;
+    return false;
+  }
+  function resetDoc() {
+    S.gen++; S.busy = false;
+    S.doc = null; S.N = 0; S.name = '';
+    clearOutput(1); clearOutput(2);
+  }
+
+  async function onFile(f) {
+    clearErr();
+    if (!f) return;
+    resetDoc(); render();
+    const looksPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+    let bytes;
+    try { bytes = await readBytes(f); } catch (_) { return showErr('读取文件失败'); }
+    if (!bytes.length) return showErr('文件为空');
+    if (!hasPdfHeader(bytes)) return showErr(looksPdf ? 'PDF 已损坏或格式无效' : '不是 PDF 文件');
+    let lib;
+    try { lib = await libReady; } catch (_) { return showErr('pdf-lib 加载失败，请联网后刷新'); }
+    let doc;
+    try { doc = await lib.PDFDocument.load(bytes, { updateMetadata: false }); }
+    catch (e) {
+      console.error(e);
+      if ((e && e.name === 'EncryptedPDFError') || /encrypt/i.test((e && e.message) || ''))
+        return showErr('PDF 已加密，请先移除密码 / 权限保护');
+      return showErr('PDF 解析失败');
+    }
+    const N = doc.getPageCount();
+    if (!N) return showErr('PDF 无页面');
+    S.doc = doc; S.N = N; S.name = f.name;
+    render();
+    build();
+  }
+
+  $('file').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    onFile(f).finally(() => { e.target.value = ''; });
+  });
+  [1, 2].forEach(n => {
+    $('open' + n).addEventListener('click', e => { if (!S.urls[n] || S.busy) e.preventDefault(); });
+  });
+
+  render();
+  selfTest();
+  window.selfTest = selfTest;
+  window.buildOrder = buildOrder;
+})();
+</script>
+</body>
+</html>
